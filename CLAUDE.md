@@ -116,6 +116,12 @@ Or sweep every Channel with `Harvest?` ticked, using its `Source URL`:
 cd normalizer && node apify-harvest.js --from-airtable --max-results <n> --oldest-post-date "30 days"
 ```
 
+**WoW videos: add `--target wow`** to any mode (added 2027-01-01). It writes to the Loremaster base
+(`appekAzw6I0yzpZBh`), which `~/repos/threads-lab` reads, instead of the AIHS base. The base ID and the
+fields it accepts are pinned in `normalizer/lib/targets.js`. Never switch bases by editing
+`AIRTABLE_BASE_ID`: the audit, drain and maintenance tools read it too. Not yet run live. This replaces
+capture in `~/repos/wow-refinery` for threads-lab; the refinery's WoW digests are separate.
+
 `--max-results` and `--oldest-post-date` are mandatory by design **in all four modes** — batch
 multiplies the cost by the channel count, so it needs more bounding, not less. `--channel-url`,
 `--playlist-url`, `--video-urls`, and `--from-airtable` are mutually exclusive channel-selection
@@ -232,7 +238,8 @@ correction.
 
 ## Airtable
 
-- Base `appWSbpJAxjCyLfrZ`
+- Base `appWSbpJAxjCyLfrZ` (AIHS, the default target). Everything in this section describes this base.
+  The Loremaster base (`--target wow`) has fewer fields: see `normalizer/lib/targets.js`
 - **Videos** `tblpwqMfiMsRsYuMY` — `Video Title`, `Video ID`, `Platform`, `Video URL`,
   `Triage Status` (default Queued), `Thumbnail URL`, `Thumbnail (Image)`, `Transcript (Full)`,
   `Transcript (Timestamped)` (JSON array of `{text, start}`), `Transcript Language`,
@@ -308,6 +315,7 @@ normalizer/                # the primary path — Apify -> Airtable, Node, no de
 ├── audit.js               #   read-only base health check — blank Track, orphans, dupes, stale metrics
 ├── lib/apify-client.js    #   actor run + dataset fetch
 ├── lib/srt-parser.js      #   subtitles -> {text, start}
+├── lib/targets.js         #   destination bases: aihs (default), wow (Loremaster, fewer fields)
 ├── lib/transform.js       #   dataset item -> {createOnlyFields, updateFields, channel}
 └── lib/airtable-client.js #   upsert by Video ID, find-or-create Channel, listAll* for audit.js
 playlist-drain/            # personal -> business playlists + Airtable-verified drain

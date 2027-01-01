@@ -119,7 +119,8 @@ cd normalizer && node apify-harvest.js --from-airtable --max-results <n> --oldes
 **WoW videos: add `--target wow`** to any mode (added 2027-01-01). It writes to the Loremaster base
 (`appekAzw6I0yzpZBh`), which `~/repos/threads-lab` reads, instead of the AIHS base. The base ID and the
 fields it accepts are pinned in `normalizer/lib/targets.js`. Never switch bases by editing
-`AIRTABLE_BASE_ID`: the audit, drain and maintenance tools read it too. Not yet run live. This replaces
+`AIRTABLE_BASE_ID`: the audit, drain and maintenance tools read it too. Run live 2027-01-01 (one video,
+`recWzcE81p4UWN0MH`). This replaces
 capture in `~/repos/wow-refinery` for threads-lab; the refinery's WoW digests are separate.
 
 `--max-results` and `--oldest-post-date` are mandatory by design **in all four modes** — batch

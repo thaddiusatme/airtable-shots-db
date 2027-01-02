@@ -133,8 +133,8 @@ cd maintenance && node wow-capture.js --apply --expect-harvest=<ids>   # paid; e
 
 It lists the playlist through the YouTube API, skips videos already in the Loremaster base, and stops at
 30 untriaged. It never removes anything from the playlist, and skips videos an earlier run paid for
-without getting a transcript (`--retry-failed` tries them again). The playlist read and the preview are
-verified live; a paid run from the playlist is not yet.
+without getting a transcript (`--retry-failed` tries them again). Run live
+2027-01-01: seven videos, all saved with transcripts.
 
 `--max-results` and `--oldest-post-date` are mandatory by design **in all four modes** — batch
 multiplies the cost by the channel count, so it needs more bounding, not less. `--channel-url`,

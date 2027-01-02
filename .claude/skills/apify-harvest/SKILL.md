@@ -63,6 +63,14 @@ cd normalizer && node apify-harvest.js --target wow \
   --max-results 2 --oldest-post-date 2015-01-01
 ```
 
+**From the WoW Intake playlist** ("capture the new WoW videos"), use the playlist tool instead of links:
+
+1. `cd maintenance && node wow-capture.js`. This preview is free and changes nothing.
+2. Show Thaddius the new videos and the cost, and wait for a yes.
+3. Run the `--apply` command the preview printed. It refuses if the playlist changed since; preview again.
+
+For either route:
+
 - Check the `[target]` line says `wow -> base appekAzw6I0yzpZBh`.
 - Verify in that base: Videos `tblPuJV5FAC03NdFG`, Channels `tbl1KPCyZBwxK8Bhc`. It has no `Transcript
   Source`, likes, comments, hashtags or capture date, so they are not sent. Don't quote its `View Count`

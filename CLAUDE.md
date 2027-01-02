@@ -123,6 +123,19 @@ fields it accepts are pinned in `normalizer/lib/targets.js`. Never switch bases 
 `recWzcE81p4UWN0MH`). This replaces
 capture in `~/repos/wow-refinery` for threads-lab; the refinery's WoW digests are separate.
 
+**WoW playlist capture (added 2027-01-01):** WoW videos are saved to the unlisted "WoW Intake" playlist on the
+Loremaster of Azeroth channel (set in `maintenance/wow-playlist.json`), then captured from it:
+
+```bash
+cd maintenance && node wow-capture.js                                  # free preview: what is new
+cd maintenance && node wow-capture.js --apply --expect-harvest=<ids>   # paid; exactly the approved list
+```
+
+It lists the playlist through the YouTube API, skips videos already in the Loremaster base, and stops at
+30 untriaged. It never removes anything from the playlist, and skips videos an earlier run paid for
+without getting a transcript (`--retry-failed` tries them again). The playlist read and the preview are
+verified live; a paid run from the playlist is not yet.
+
 `--max-results` and `--oldest-post-date` are mandatory by design **in all four modes** — batch
 multiplies the cost by the channel count, so it needs more bounding, not less. `--channel-url`,
 `--playlist-url`, `--video-urls`, and `--from-airtable` are mutually exclusive channel-selection
@@ -319,6 +332,10 @@ normalizer/                # the primary path — Apify -> Airtable, Node, no de
 ├── lib/targets.js         #   destination bases: aihs (default), wow (Loremaster, fewer fields)
 ├── lib/transform.js       #   dataset item -> {createOnlyFields, updateFields, channel}
 └── lib/airtable-client.js #   upsert by Video ID, find-or-create Channel, listAll* for audit.js
+maintenance/               # multi-step runs over the playlists
+├── business-sweep.js      #   six AIHS playlists: harvest, reconcile, gated drain
+├── wow-capture.js         #   WoW Intake playlist -> Loremaster base; preview unless --apply
+└── wow-playlist.json      #   which playlist wow-capture.js reads
 playlist-drain/            # personal -> business playlists + Airtable-verified drain
 ├── migrate-playlists.js   #   resumable ordered copy; dry-run unless --apply
 ├── drain-playlists.js     #   removes only transcript-verified business playlist items

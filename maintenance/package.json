@@ -5,6 +5,7 @@
   "description": "Lane A — business-playlist maintenance orchestrator (inventory -> bounded harvest -> reconcile -> gated drain). See ../CLAUDE.md and ~/.claude/plans/zany-roaming-sifakis.md for the design rationale.",
   "scripts": {
     "test": "node --test",
-    "sweep": "node business-sweep.js"
+    "sweep": "node business-sweep.js",
+    "wow": "node wow-capture.js"
   }
 }

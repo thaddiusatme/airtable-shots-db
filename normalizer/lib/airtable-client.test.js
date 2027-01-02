@@ -7,6 +7,7 @@ const {
   findVideoByVideoId,
   findChannelByHandle,
   listAllRecords,
+  listSavedVideoIds,
   listHarvestChannels,
   upsertChannel,
   upsertVideo,
@@ -348,4 +349,20 @@ test('countUntriaged is 0 on an empty page', async (t) => {
   const f = installFetch(() => ({}));
   t.after(f.restore);
   assert.equal(await countUntriaged(KEY, BASE), 0);
+});
+
+// --- listSavedVideoIds asks for IDs only, never the transcripts --------------
+
+test('listSavedVideoIds filters on the transcript without fetching it, and keeps the filter on every page', async (t) => {
+  const f = installFetch((call) => (call.url.includes('offset=')
+    ? { records: [{ id: 'rec2', fields: { 'Video ID': 'b' } }] }
+    : { records: [{ id: 'rec1', fields: { 'Video ID': 'a' } }], offset: 'next' }));
+  t.after(f.restore);
+
+  assert.deepEqual([...await listSavedVideoIds(KEY, BASE)], ['a', 'b']);
+  assert.equal(f.calls.length, 2);
+  for (const { url } of f.calls) {
+    assert.match(url, /filterByFormula=OR\(\{Transcript \(Full\)\}!=''/);
+    assert.deepEqual(url.match(/fields\[\]=[^&]*/g), ['fields[]=Video ID']);
+  }
 });

@@ -52,6 +52,36 @@ here it would silently drop one of the exact videos named rather than just bound
 playlist worked. If the playlist isn't public, use `--video-urls` with the individual video URLs
 instead. Full writeup: `docs/NORMALIZER-MANIFEST.md`.
 
+## WoW videos go to the Loremaster base
+
+For World of Warcraft videos, or anything meant for threads-lab / @loremasterofazeroth, add
+`--target wow`. Without it the videos land in the AIHS base.
+
+```bash
+cd normalizer && node apify-harvest.js --target wow \
+  --video-urls "https://www.youtube.com/watch?v=ID1,https://www.youtube.com/watch?v=ID2" \
+  --max-results 2 --oldest-post-date 2015-01-01
+```
+
+**From the WoW Intake playlist** ("capture the new WoW videos"), use the playlist tool instead of links:
+
+1. `cd maintenance && node wow-capture.js`. This preview is free and changes nothing.
+2. Show Thaddius the new videos and the cost, and wait for a yes.
+3. Run the `--apply` command the preview printed. It refuses if the playlist changed since; preview again.
+
+For either route:
+
+- Check the `[target]` line says `wow -> base appekAzw6I0yzpZBh`.
+- Verify in that base: Videos `tblPuJV5FAC03NdFG`, Channels `tbl1KPCyZBwxK8Bhc`. It has no `Transcript
+  Source`, likes, comments, hashtags or capture date, so they are not sent. Don't quote its `View Count`
+  as current.
+- `Track` options there are `Lore & story`, `Leveling & guides`, `News & patches`, `Humor & community`
+  and `Personal`. Still never guess it.
+- Triage is by hand: Thaddius sets `Triage Status` to `Kept` or `Dropped`. Never set it for them.
+- `npm run audit`, `playlist-drain` and `maintenance` only cover the AIHS base.
+- Then, in threads-lab, `carousel-handoff` plans a carousel from the kept videos. Don't use
+  `video-digest` or `transcript-teardown` on WoW videos: they are written for AIHS.
+
 **To add a channel to the sweep, tick `Harvest?` and set `Source URL` in Airtable — never edit a
 list in the repo.** That is the whole point of the config living in the base.
 

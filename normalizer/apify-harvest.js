@@ -27,6 +27,7 @@ const path = require('node:path');
 
 const { runActorSync } = require('./lib/apify-client');
 const { buildVideoFields } = require('./lib/transform');
+const { isTarget, targetError, resolveTarget, fitToTarget } = require('./lib/targets');
 const {
   countUntriaged,
   listHarvestChannels,
@@ -88,6 +89,7 @@ Required in both modes (guardrail: no unbounded channel pulls):
   --oldest-post-date <date>    Only videos on/after this date (ISO, or relative like "7 days")
 
 Options:
+  --target <aihs|wow>          Base to write to (default aihs). wow = the Loremaster base, for threads-lab
   --queue-ceiling <n>          Stop before any channel once untriaged videos >= n (default 30)
   --dry-run                    Do every read, print intended writes, write nothing
   --save-raw <path>            Dump the raw Apify dataset to <path> (one file per channel in batch mode)
@@ -95,7 +97,7 @@ Options:
 `;
 
 function parseArgs(argv) {
-  const args = { dryRun: false, fromAirtable: false, queueCeiling: 30, help: false };
+  const args = { dryRun: false, fromAirtable: false, queueCeiling: 30, help: false, target: 'aihs' };
   for (let i = 0; i < argv.length; i++) {
     // Accept both "--flag value" and "--flag=value".
     const raw = argv[i];
@@ -122,6 +124,9 @@ function parseArgs(argv) {
         break;
       case '--queue-ceiling':
         args.queueCeiling = Number(takeValue());
+        break;
+      case '--target':
+        args.target = takeValue();
         break;
       case '--save-raw':
         args.saveRaw = takeValue();
@@ -171,6 +176,7 @@ function parseVideoUrls(raw) {
 
 function validateArgs(args) {
   const errors = [];
+  if (!isTarget(args.target)) errors.push(targetError());
   // Exactly one channel source. Accepting more than one would silently ignore
   // the others, and the harvest config living in two places is the failure
   // mode the Airtable-driven design exists to avoid.
@@ -240,7 +246,7 @@ function rawPathFor(basePath, channel, index, isBatch) {
 
 // Harvest one channel. Returns its own summary so the caller can decide
 // whether the sweep was clean enough to stamp Last harvested.
-async function sweepChannel({ apifyToken, airtableKey, baseId, channel, args, capturedAt, rawPath }) {
+async function sweepChannel({ apifyToken, airtableKey, baseId, target, channel, args, capturedAt, rawPath }) {
   const summary = emptySummary();
 
   // Video-urls mode passes multiple startUrls entries (one per named video)
@@ -279,13 +285,14 @@ async function sweepChannel({ apifyToken, airtableKey, baseId, channel, args, ca
   const channelCache = new Map();
 
   for (const item of items) {
-    const built = buildVideoFields(item, { capturedAt });
-    if (built.skipped) {
-      console.warn(`[skip] ${item?.id || '(no id)'}: ${built.skipped}`);
+    const raw = buildVideoFields(item, { capturedAt });
+    if (raw.skipped) {
+      console.warn(`[skip] ${item?.id || '(no id)'}: ${raw.skipped}`);
       summary.skipped++;
       summary.skippedVideoIds.push(item?.id || '(no id)');
       continue;
     }
+    const built = fitToTarget(raw, target);
 
     for (const warning of built.warnings) {
       console.warn(`[warn] ${built.videoId}: ${warning}`);
@@ -401,10 +408,12 @@ async function main() {
 
   const apifyToken = process.env.APIFY_TOKEN;
   const airtableKey = process.env.AIRTABLE_API_KEY;
-  const baseId = process.env.AIRTABLE_BASE_ID;
 
   if (!apifyToken) throw new Error('APIFY_TOKEN not set (.env)');
-  if (!airtableKey || !baseId) throw new Error('AIRTABLE_API_KEY / AIRTABLE_BASE_ID not set (.env)');
+  if (!airtableKey) throw new Error('AIRTABLE_API_KEY not set (.env)');
+  const target = resolveTarget(args.target, process.env);
+  const { baseId } = target;
+  console.log(`[target] ${target.name} -> base ${baseId}`);
 
   // One timestamp for the whole run, so every record swept together carries
   // the same Metrics Captured At and the snapshot is comparable across rows.
@@ -441,6 +450,7 @@ async function main() {
         apifyToken,
         airtableKey,
         baseId,
+        target,
         channel,
         args,
         capturedAt,
@@ -467,7 +477,7 @@ async function main() {
 
   if (stopped) {
     console.error(
-      `\nStopped before ${stopped.remaining.length} remaining channel(s): untriaged count (${stopped.untriagedCount}) reached the ceiling (${args.queueCeiling}). The refinery's bottleneck is the human review gate, not capture — triage the queue (aihs-refinery: triage.js, then triage-confirm.js --apply), then re-run.\n  Not swept: ${stopped.remaining.map((c) => c.channelName).join(', ')}`
+      `\nStopped before ${stopped.remaining.length} remaining channel(s): untriaged count (${stopped.untriagedCount}) reached the ceiling (${args.queueCeiling}). The refinery's bottleneck is the human review gate, not capture — ${target.triageHint}, then re-run.\n  Not swept: ${stopped.remaining.map((c) => c.channelName).join(', ')}`
     );
     process.exitCode = 1;
   }

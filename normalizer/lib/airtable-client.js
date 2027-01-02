@@ -123,13 +123,13 @@ async function listHarvestChannels(apiKey, baseId) {
 // and the harvest queue is a handful of ticked rows. An audit does care: it
 // reports absolute counts, and a silently-truncated read would under-report
 // exactly the problems it exists to find. Videos is already past one page.
-async function listAllRecords(apiKey, baseId, table, { fields = [] } = {}) {
+async function listAllRecords(apiKey, baseId, table, { fields = [], filterByFormula } = {}) {
   const fieldParams = fields.map((f) => `fields%5B%5D=${encodeURIComponent(f)}`).join('&');
   const records = [];
   let offset;
 
   do {
-    const query = [`pageSize=100`, fieldParams, offset ? `offset=${encodeURIComponent(offset)}` : '']
+    const query = [`pageSize=100`, fieldParams, filterByFormula ? `filterByFormula=${encodeURIComponent(filterByFormula)}` : '', offset ? `offset=${encodeURIComponent(offset)}` : '']
       .filter(Boolean)
       .join('&');
     const result = await airtableRequest(apiKey, `${baseId}/${table}?${query}`);
@@ -169,6 +169,17 @@ async function listAllVideos(apiKey, baseId) {
     channelLinks: record.fields.Channel || [],
     metricsCapturedAt: record.fields['Metrics Captured At'] || null,
   }));
+}
+
+// Video IDs already saved with a transcript. Filters on the transcript in
+// Airtable instead of fetching it (invariant 6), so a whole playlist is checked
+// in one request per 100 saved videos rather than one per playlist video.
+async function listSavedVideoIds(apiKey, baseId) {
+  const records = await listAllRecords(apiKey, baseId, 'Videos', {
+    fields: ['Video ID'],
+    filterByFormula: "OR({Transcript (Full)}!='', {Transcript (Timestamped)}!='')",
+  });
+  return new Set(records.map((record) => record.fields['Video ID']).filter(Boolean));
 }
 
 // Find-or-create a Channel by Channel Handle.
@@ -268,6 +279,7 @@ module.exports = {
   listAllChannels,
   listAllRecords,
   listAllVideos,
+  listSavedVideoIds,
   listHarvestChannels,
   patchChannel,
   upsertChannel,
